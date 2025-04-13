@@ -1,4 +1,3 @@
-/*   Layout   */
 .auth-container {
     display: flex;
     height: 100vh;
@@ -14,7 +13,7 @@
     justify-content: center;
     align-items: center;
     text-align: center;
-    color:#fafafa;
+    color: #fafafa;
 }
 
 .auth-left h1 {
@@ -44,35 +43,34 @@
 .auth-card {
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
+    justify-content: flex-start;
     width: 100%;
     max-width: 400px;
-    min-height: 500px;
     background-color: #CDD5D1;
     padding: 2rem;
     border-radius: 16px;
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    overflow-y: auto;
 }
 
-/*   Form Containers   */
 .login-container,
 .signup-container {
     display: flex;
     flex-direction: column;
     justify-content: space-between;
     flex: 1;
+    height: 100%;
+    overflow-y: auto;
 }
 
-/* Headings */
 .login-container h2,
 .signup-container h2 {
     font-size: 1.75rem;
-    margin-bottom: 4rem;
+    margin-bottom: 2rem;
     align-self: flex-start;
     color: #22181C;
 }
 
-/* Input fields */
 .form-body {
     display: flex;
     flex-direction: column;
@@ -87,6 +85,7 @@
     flex-direction: column;
     gap: 1.5rem;
     width: 100%;
+    margin-bottom: 1rem;
 }
 
 .form-inputs input {
@@ -95,16 +94,32 @@
     border: 3px solid #c7c7c7;
     border-radius: 8px;
     font-size: 1rem;
-    box-sizing: border-box; 
+    box-sizing: border-box;
     background-color: #CDD5D1;
 }
 
-/* Buttons */
+.checkbox-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    font-size: 1rem;
+    color: #22181C;
+    padding-left: 0.25rem;
+    margin-bottom: 1.5rem;
+    width: 100%;
+}
+
+.checkbox-group label {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
 .button-row {
     display: flex;
-    justify-content: center; /* Center buttons horizontally */
+    justify-content: center;
     gap: 1rem;
-    margin-top: auto; /* Push it to bottom */
+    margin-top: auto;
 }
 
 .button-row button {
@@ -129,5 +144,5 @@
 }
 
 .button-row button:last-of-type:hover {
-    background-color: #8a8a8a; 
+    background-color: #8a8a8a;
 }

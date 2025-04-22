@@ -10,12 +10,13 @@ L.Icon.Default.mergeOptions({
   shadowUrl: "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-shadow.png",
 });
 
+
 function generateNearbyLocations(center, count = 12) {
   const [lat, lng] = center;
   const restrooms = [];
 
   for (let i = 0; i < count; i++) {
-    const offsetLat = (Math.random() - 0.5) / 500; 
+    const offsetLat = (Math.random() - 0.5) / 500;
     const offsetLng = (Math.random() - 0.5) / 500;
 
     restrooms.push({
@@ -25,7 +26,7 @@ function generateNearbyLocations(center, count = 12) {
       wheelchairAccessible: Math.random() > 0.4,
       babyChangingStation: Math.random() > 0.5,
       rating: (Math.random() * 2 + 3).toFixed(1),
-      location: [lat + offsetLat, lng + offsetLng]
+      location: [lat + offsetLat, lng + offsetLng],
     });
   }
 
@@ -34,7 +35,13 @@ function generateNearbyLocations(center, count = 12) {
 
 function MapView() {
   const [position, setPosition] = useState(null);
-  const [dynamicRestrooms, setDynamicRestrooms] = useState([]);
+  const [allRestrooms, setAllRestrooms] = useState([]);
+  const [filters, setFilters] = useState({
+    type: "All",
+    wheelchairAccessible: false,
+    babyChangingStation: false,
+    minRating: "All",
+  });
 
   useEffect(() => {
     navigator.geolocation.getCurrentPosition(
@@ -42,19 +49,86 @@ function MapView() {
         const { latitude, longitude } = pos.coords;
         const center = [latitude, longitude];
         setPosition(center);
-        setDynamicRestrooms(generateNearbyLocations(center, 12));
+        setAllRestrooms(generateNearbyLocations(center, 12));
       },
       (err) => {
-        console.error("Error getting location:", err);
+        console.error("Location error:", err);
         const fallback = [40.744, -74.025];
         setPosition(fallback);
-        setDynamicRestrooms(generateNearbyLocations(fallback, 12));
+        setAllRestrooms(generateNearbyLocations(fallback, 12));
       }
     );
   }, []);
 
+  const filteredRestrooms = allRestrooms.filter((r) => {
+    const matchType = filters.type === "All" || r.type === filters.type;
+    const matchWheelchair = !filters.wheelchairAccessible || r.wheelchairAccessible;
+    const matchBabyStation = !filters.babyChangingStation || r.babyChangingStation;
+    const matchRating = filters.minRating === "All" || parseFloat(r.rating) >= parseFloat(filters.minRating);
+    return matchType && matchWheelchair && matchBabyStation && matchRating;
+  });
+
+  const handleChange = (e) => {
+    const { name, value, type, checked } = e.target;
+    setFilters((prev) => ({
+      ...prev,
+      [name]: type === "checkbox" ? checked : value,
+    }));
+  };
+
   return (
     <div>
+      <h2>Find Nearby Restrooms</h2>
+
+      {/* Filter Panel */}
+      <div className="filter-bar" style={{
+        display: "flex",
+        flexWrap: "wrap",
+        gap: "1rem",
+        marginBottom: "1rem",
+        alignItems: "center"
+      }}>
+        <label>
+          Type:
+          <select name="type" value={filters.type} onChange={handleChange}>
+            <option value="All">All</option>
+            <option value="Public">Public</option>
+            <option value="Private">Private</option>
+          </select>
+        </label>
+
+        <label>
+          <input
+            type="checkbox"
+            name="wheelchairAccessible"
+            checked={filters.wheelchairAccessible}
+            onChange={handleChange}
+          />
+          ♿ Wheelchair Accessible
+        </label>
+
+        <label>
+          <input
+            type="checkbox"
+            name="babyChangingStation"
+            checked={filters.babyChangingStation}
+            onChange={handleChange}
+          />
+          👶 Baby Changing Station
+        </label>
+
+        <label>
+          Min Rating:
+          <select name="minRating" value={filters.minRating} onChange={handleChange}>
+            <option value="All">Any</option>
+            <option value="3">3+</option>
+            <option value="4">4+</option>
+            <option value="4.5">4.5+</option>
+          </select>
+        </label>
+      </div>
+
+      {/* Map View */}
       {position ? (
         <MapContainer center={position} zoom={16} style={{ height: "500px", width: "100%", borderRadius: "12px" }}>
           <TileLayer
@@ -62,34 +136,34 @@ function MapView() {
             url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
           />
 
+          {/* User Marker */}
           <Marker position={position}>
-            <Popup>
-              <strong>Your location 📍</strong>
-            </Popup>
+            <Popup><strong>You are here 📍</strong></Popup>
           </Marker>
 
-          {dynamicRestrooms.map((restroom) => (
-            <Marker key={restroom.id} position={restroom.location}>
+          {/* Filtered Restrooms */}
+          {filteredRestrooms.map((r) => (
+            <Marker key={r.id} position={r.location}>
               <Popup>
-                <strong>{restroom.name}</strong><br />
-                Type: {restroom.type}<br />
-                Rating: {restroom.rating} ⭐<br />
-                ♿ {restroom.wheelchairAccessible ? "Accessible" : "Not Accessible"}<br />
-                👶 {restroom.babyChangingStation ? "Changing Station" : "None"}<br /><br />
+                <strong>{r.name}</strong><br />
+                Type: {r.type}<br />
+                Rating: {r.rating} ⭐<br />
+                ♿ {r.wheelchairAccessible ? "Accessible" : "Not Accessible"}<br />
+                👶 {r.babyChangingStation ? "Changing Station" : "None"}<br /><br />
                 <a
-                  href={`https://www.google.com/maps/dir/?api=1&destination=${restroom.location[0]},${restroom.location[1]}`}
+                  href={`https://www.google.com/maps/dir/?api=1&destination=${r.location[0]},${r.location[1]}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  style={{ color: "#007bff", textDecoration: "underline", fontWeight: "bold" }}
+                  style={{ color: "#007bff", fontWeight: "bold", textDecoration: "underline" }}
                 >
-                  Use Google Maps to Navigate →
+                  Navigate →
                 </a>
               </Popup>
             </Marker>
           ))}
         </MapContainer>
       ) : (
-        <p>📍 Locating you...</p>
+        <p>📍 Getting your location...</p>
       )}
     </div>
   );

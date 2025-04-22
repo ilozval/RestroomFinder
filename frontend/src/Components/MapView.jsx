@@ -4,6 +4,7 @@ import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 
 
+
 delete L.Icon.Default.prototype._getIconUrl;
 L.Icon.Default.mergeOptions({
   iconRetinaUrl: "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-icon-2x.png",
@@ -34,7 +35,10 @@ function generateNearbyLocations(center, count = 12) {
   return restrooms;
 }
 
+
+
 function MapView() {
+  const [restroomToRate, setRestroomToRate] = useState(null);
   const [position, setPosition] = useState(null);
   const [allRestrooms, setAllRestrooms] = useState([]);
   const [filters, setFilters] = useState({
@@ -153,10 +157,53 @@ function MapView() {
                 >
                   Navigate →
                 </a>
+
+                <button onClick={() => setRestroomToRate(r)} style={{ fontSize: "0.9rem"}}>
+                ⭐ Rate
+                </button>
+
               </div>
             ))
           )}
         </div>
+
+        {restroomToRate && (
+        <div style={{
+          marginTop: "1rem",
+          padding: "1rem",
+          background: "#fff",
+          border: "1px solid #ccc",
+          borderRadius: "10px",
+          maxWidth: "500px"
+        }}>
+          <h3>Rate {restroomToRate.name}</h3>
+          <form onSubmit={(e) => {
+            e.preventDefault();
+            const rating = parseFloat(e.target.rating.value);
+            const comment = e.target.comment.value;
+
+            alert(`Submitted rating for ${restroomToRate.name}: ${rating} stars\n"${comment}"`);
+            setRestroomToRate(null);
+            e.target.reset();
+          }}>
+            <label>
+              Rating (1–5):{" "}
+              <input type="number" name="rating" min="1" max="5" required />
+            </label>
+            <br /><br />
+            <label>
+              Comment:<br />
+              <textarea name="comment" rows="3" required style={{ width: "100%" }} />
+            </label>
+            <br />
+            <button type="submit">Submit</button>
+            <button type="button" onClick={() => setRestroomToRate(null)} style={{ marginLeft: "1rem" }}>
+              Cancel
+            </button>
+          </form>
+        </div>
+      )}
+
 
         {/* Map */}
         <div style={{ flex: "2 1 600px", minWidth: "350px" }}>

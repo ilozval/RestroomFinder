@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 
+
 delete L.Icon.Default.prototype._getIconUrl;
 L.Icon.Default.mergeOptions({
   iconRetinaUrl: "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-icon-2x.png",
@@ -10,7 +11,7 @@ L.Icon.Default.mergeOptions({
   shadowUrl: "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-shadow.png",
 });
 
-
+// dynamic restrooms generation
 function generateNearbyLocations(center, count = 12) {
   const [lat, lng] = center;
   const restrooms = [];
@@ -80,14 +81,8 @@ function MapView() {
     <div>
       <h2>Find Nearby Restrooms</h2>
 
-      {/* Filter Panel */}
-      <div className="filter-bar" style={{
-        display: "flex",
-        flexWrap: "wrap",
-        gap: "1rem",
-        marginBottom: "1rem",
-        alignItems: "center"
-      }}>
+      {/* Filter Bar */}
+      <div style={{ display: "flex", flexWrap: "wrap", gap: "1rem", marginBottom: "1rem", alignItems: "center" }}>
         <label>
           Type:
           <select name="type" value={filters.type} onChange={handleChange}>
@@ -128,43 +123,82 @@ function MapView() {
         </label>
       </div>
 
-      {/* Map View */}
-      {position ? (
-        <MapContainer center={position} zoom={16} style={{ height: "500px", width: "100%", borderRadius: "12px" }}>
-          <TileLayer
-            attribution='&copy; OpenStreetMap contributors'
-            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-          />
-
-          {/* User Marker */}
-          <Marker position={position}>
-            <Popup><strong>You are here 📍</strong></Popup>
-          </Marker>
-
-          {/* Filtered Restrooms */}
-          {filteredRestrooms.map((r) => (
-            <Marker key={r.id} position={r.location}>
-              <Popup>
+      {/* List + Map Layout */}
+      <div style={{ display: "flex", flexWrap: "wrap", gap: "1rem" }}>
+        {/* List */}
+        <div style={{
+          flex: "1 1 350px",
+          maxHeight: "500px",
+          overflowY: "auto",
+          background: "#f9f9f9",
+          borderRadius: "10px",
+          padding: "1rem"
+        }}>
+          <h3>Restroom List</h3>
+          {filteredRestrooms.length === 0 ? (
+            <p>No restrooms match your filters.</p>
+          ) : (
+            filteredRestrooms.map((r) => (
+              <div key={r.id} style={{ borderBottom: "1px solid #ddd", padding: "0.5rem 0" }}>
                 <strong>{r.name}</strong><br />
                 Type: {r.type}<br />
                 Rating: {r.rating} ⭐<br />
                 ♿ {r.wheelchairAccessible ? "Accessible" : "Not Accessible"}<br />
-                👶 {r.babyChangingStation ? "Changing Station" : "None"}<br /><br />
+                👶 {r.babyChangingStation ? "Changing Station" : "None"}<br />
                 <a
                   href={`https://www.google.com/maps/dir/?api=1&destination=${r.location[0]},${r.location[1]}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  style={{ color: "#007bff", fontWeight: "bold", textDecoration: "underline" }}
+                  style={{ fontSize: "0.9rem", color: "#007bff", textDecoration: "underline" }}
                 >
                   Navigate →
                 </a>
-              </Popup>
-            </Marker>
-          ))}
-        </MapContainer>
-      ) : (
-        <p>📍 Getting your location...</p>
-      )}
+              </div>
+            ))
+          )}
+        </div>
+
+        {/* Map */}
+        <div style={{ flex: "2 1 600px", minWidth: "350px" }}>
+          {position && (
+            <MapContainer
+              center={position}
+              zoom={16}
+              style={{ height: "500px", width: "100%", borderRadius: "12px" }}
+              scrollWheelZoom={true}
+            >
+              <TileLayer
+                attribution='&copy; OpenStreetMap contributors'
+                url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+              />
+
+              <Marker position={position}>
+                <Popup><strong>You are here 📍</strong></Popup>
+              </Marker>
+
+              {filteredRestrooms.map((r) => (
+                <Marker key={r.id} position={r.location}>
+                  <Popup>
+                    <strong>{r.name}</strong><br />
+                    Type: {r.type}<br />
+                    Rating: {r.rating} ⭐<br />
+                    ♿ {r.wheelchairAccessible ? "Accessible" : "Not Accessible"}<br />
+                    👶 {r.babyChangingStation ? "Changing Station" : "None"}<br /><br />
+                    <a
+                      href={`https://www.google.com/maps/dir/?api=1&destination=${r.location[0]},${r.location[1]}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style={{ color: "#007bff", fontWeight: "bold", textDecoration: "underline" }}
+                    >
+                      Navigate →
+                    </a>
+                  </Popup>
+                </Marker>
+              ))}
+            </MapContainer>
+          )}
+        </div>
+      </div>
     </div>
   );
 }

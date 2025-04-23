@@ -16,6 +16,7 @@ L.Icon.Default.mergeOptions({
 function generateNearbyLocations(center, count = 12) {
   const [lat, lng] = center;
   const restrooms = [];
+  
 
   for (let i = 0; i < count; i++) {
     const offsetLat = (Math.random() - 0.5) / 500;
@@ -28,6 +29,7 @@ function generateNearbyLocations(center, count = 12) {
       wheelchairAccessible: Math.random() > 0.4,
       babyChangingStation: Math.random() > 0.5,
       rating: (Math.random() * 2 + 3).toFixed(1),
+      reviewCount: 1,
       location: [lat + offsetLat, lng + offsetLng],
     });
   }
@@ -39,6 +41,7 @@ function generateNearbyLocations(center, count = 12) {
 
 function MapView() {
   const [restroomToRate, setRestroomToRate] = useState(null);
+  const [ratings, setRatings] = useState({});
   const [position, setPosition] = useState(null);
   const [allRestrooms, setAllRestrooms] = useState([]);
   const [filters, setFilters] = useState({
@@ -47,6 +50,14 @@ function MapView() {
     babyChangingStation: false,
     minRating: "All",
   });
+
+  function calculateAverageRating(restroom) {
+    const mockTotal = parseFloat(restroom.rating) * restroom.reviewCount;
+    const userReviews = ratings[restroom.id] || [];
+    const userTotal = userReviews.reduce((sum, r) => sum + r.rating, 0);
+    const totalCount = restroom.reviewCount + userReviews.length;
+    return ((mockTotal + userTotal) / totalCount).toFixed(1);
+  }  
 
   useEffect(() => {
     navigator.geolocation.getCurrentPosition(
@@ -146,7 +157,7 @@ function MapView() {
               <div key={r.id} style={{ borderBottom: "1px solid #ddd", padding: "0.5rem 0" }}>
                 <strong>{r.name}</strong><br />
                 Type: {r.type}<br />
-                Rating: {r.rating} ⭐<br />
+                Rating: {calculateAverageRating(r)} ⭐<br />
                 ♿ {r.wheelchairAccessible ? "Accessible" : "Not Accessible"}<br />
                 👶 {r.babyChangingStation ? "Changing Station" : "None"}<br />
                 <a
@@ -182,6 +193,11 @@ function MapView() {
             const rating = parseFloat(e.target.rating.value);
             const comment = e.target.comment.value;
 
+            setRatings((prev) => ({
+              ...prev,
+              [restroomToRate.id]: [...(prev[restroomToRate.id] || []), { rating, comment }]
+            }));
+
             alert(`Submitted rating for ${restroomToRate.name}: ${rating} stars\n"${comment}"`);
             setRestroomToRate(null);
             e.target.reset();
@@ -201,6 +217,20 @@ function MapView() {
               Cancel
             </button>
           </form>
+
+          {ratings[restroomToRate.id] && (
+            <div style={{ marginTop: "1rem", background: "#f9f9f9", padding: "1rem", borderRadius: "10px" }}>
+              <h4>Reviews for {restroomToRate.name}</h4>
+              {ratings[restroomToRate.id].map((review, index) => (
+                <div key={index} style={{ padding: "0.5rem 0", borderBottom: "1px solid #ccc" }}>
+                  ⭐ {review.rating}<br />
+                  <em>{review.comment}</em>
+                </div>
+              ))}
+            </div>
+          )}
+
+
         </div>
       )}
 
@@ -228,7 +258,7 @@ function MapView() {
                   <Popup>
                     <strong>{r.name}</strong><br />
                     Type: {r.type}<br />
-                    Rating: {r.rating} ⭐<br />
+                    Rating: {calculateAverageRating(r)} ⭐<br />
                     ♿ {r.wheelchairAccessible ? "Accessible" : "Not Accessible"}<br />
                     👶 {r.babyChangingStation ? "Changing Station" : "None"}<br /><br />
                     <a
